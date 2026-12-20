@@ -1,0 +1,86 @@
+services:
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    environment:
+      HTTP_ADDR: ":8080"
+      ORDERS_URL: http://orders:8080
+      PAYMENTS_URL: http://payments:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - orders
+      - payments
+
+  orders:
+    build:
+      context: .
+      args:
+        SERVICE: orders
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://market:market@orders-db:5432/orders?sslmode=disable
+      NATS_URL: nats://nats:4222
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    restart: on-failure
+
+  payments:
+    build:
+      context: .
+      args:
+        SERVICE: payments
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://market:market@payments-db:5432/payments?sslmode=disable
+      NATS_URL: nats://nats:4222
+    depends_on:
+      payments-db:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    restart: on-failure
+
+  orders-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+      POSTGRES_DB: orders
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market -d orders"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  payments-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+      POSTGRES_DB: payments
+    volumes:
+      - payments-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market -d payments"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-sd", "/data"]
+    volumes:
+      - nats-data:/data
+
+volumes:
+  orders-data:
+  payments-data:
+  nats-data:

@@ -1,0 +1,27 @@
+# Build artifacts
+/bin/
+/dist/
+/gateway-app
+/orders-app
+/payments-app
+*.exe
+
+# Tests and coverage
+*.test
+coverage.out
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
